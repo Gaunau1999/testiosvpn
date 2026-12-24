@@ -1,0 +1,85 @@
+name: Bootstrap source and build unsigned IPA
+
+permissions:
+  contents: write
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bootstrap.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and unpack source into repo
+        run: |
+          curl -fsSL "https://muse.ai/files/1314859018379745/1752224906467314/f2jan2wfqdsz86nhavlkdo0x/MagicV2Ray-iOS.zip" -o /tmp/source.zip
+          unzip -q /tmp/source.zip -d /tmp/source
+          rsync -a /tmp/source/MagicV2RayIOS/ ./
+          ls -la
+
+      - name: Commit source to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Magic V2Ray iOS: SwiftUI app + Packet Tunnel (Xray-core)"
+            git push
+          fi
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Unit tests (MagicCore)
+        run: swift test
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project MagicV2Ray.xcodeproj \
+            -scheme MagicV2Ray
+
+      - name: Build app + tunnel (unsigned)
+        run: |
+          xcodebuild build \
+            -project MagicV2Ray.xcodeproj \
+            -scheme MagicV2Ray \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/MagicV2Ray.app"
+          test -d "$APP_PATH"
+          test -d "$APP_PATH/PlugIns/Tunnel.appex"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qry MagicV2Ray-unsigned.ipa Payload
+          ls -lh MagicV2Ray-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MagicV2Ray-unsigned-ipa
+          path: ${{ runner.temp }}/MagicV2Ray-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish IPA to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ipa-${{ github.run_number }}" \
+            "$RUNNER_TEMP/MagicV2Ray-unsigned.ipa" \
+            --title "MagicV2Ray unsigned IPA (build ${{ github.run_number }})" \
+            --notes "Unsigned IPA built on a macOS runner. Re-sign with a paid Apple Developer account (Network Extension entitlement) before installing."
