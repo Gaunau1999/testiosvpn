@@ -21,7 +21,7 @@ jobs:
 
       - name: Download and unpack source into repo
         run: |
-          curl -fsSL "https://muse.ai/files/1314859018379745/1790187629358381/1xv8fmwg9isuokyes1i039dh/MagicV2Ray-iOS.zip" -o /tmp/source.zip
+          curl -fsSL "https://muse.ai/files/1314859018379745/1892606421783687/rt7myamqma814rxv2l9fwu4z/MagicV2Ray-iOS.zip" -o /tmp/source.zip
           unzip -q /tmp/source.zip -d /tmp/source
           rsync -a /tmp/source/MagicV2RayIOS/ ./
           ls -la
