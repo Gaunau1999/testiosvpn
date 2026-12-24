@@ -21,13 +21,12 @@ jobs:
 
       - name: Download and unpack source into repo
         run: |
-          curl -fsSL "https://muse.ai/files/1314859018379745/1752224906467314/f2jan2wfqdsz86nhavlkdo0x/MagicV2Ray-iOS.zip" -o /tmp/source.zip
+          curl -fsSL "https://muse.ai/files/1314859018379745/1724136062836083/to6wpth7e6ggpdrmmwq0q1ac/MagicV2Ray-iOS.zip" -o /tmp/source.zip
           unzip -q /tmp/source.zip -d /tmp/source
           rsync -a /tmp/source/MagicV2RayIOS/ ./
           ls -la
 
       - name: Commit source to repo
-        if: matrix.runner == 'macos-15'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -36,7 +35,8 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "Magic V2Ray iOS: SwiftUI app + Packet Tunnel (Xray-core)"
-            git push
+            git pull --rebase || true
+            git push || true
           fi
 
       - name: Show Xcode
